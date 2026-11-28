@@ -10,6 +10,7 @@ Pontificia Universidad Católica del Perú · Deep Learning (INF659), 2026-2
 [**Artículo**](entregables/E3_articulo/Articulo.pdf) &nbsp;·&nbsp;
 [**Póster**](entregables/E2_poster_waimlap/Poster.pdf) &nbsp;·&nbsp;
 [**Presentación**](entregables/E2_poster_waimlap/Presentacion.pdf) &nbsp;·&nbsp;
+[**Las recetas explicadas**](RECETAS.md) &nbsp;·&nbsp;
 [**Cuaderno de decisiones**](DESIGN_LOG.md)
 
 </div>
@@ -58,6 +59,7 @@ mIoU en los tres conjuntos de test etiquetados por expertos:
 entregables/       E1 propuesta, E2 póster y E3 artículo  (índice en su README)
 notebooks/         código del estudio y guía para leerlo
 results/           tablas, veredictos, figuras y resultados crudos
+RECETAS.md         cada receta explicada, con su resultado
 DESIGN_LOG.md      cuaderno de decisiones
 ```
 
@@ -85,4 +87,4 @@ usos militares) · ViT-B/16 supervisado: Apache 2.0 · SegFormer MiT-B3: licenci
 
 Los datos vienen de un solo rover y de etiquetas de voluntarios. **Estos modelos no deben usarse para detectar peligros sin salvaguardas independientes.**
 
-El código y los borradores se prepararon con asistencia de IA; el detalle está en el [cuaderno de decisiones](DESIGN_LOG.md).
+La metodología y el diseño fueron decisión del equipo; el código y las corridas se automatizaron con IA, que también apoyó la redacción. Detalle en el [cuaderno de decisiones](DESIGN_LOG.md).
