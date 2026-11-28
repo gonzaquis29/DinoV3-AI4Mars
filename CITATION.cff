@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Si usas este trabajo, cítalo así."
+title: "How Do Web-Pretrained DINOv3 Features Extend to Martian Terrain? Appearance, Adaptation and Errors on AI4Mars"
+type: software
+authors:
+  - family-names: Quispe
+    given-names: Gonzalo
+    affiliation: Pontificia Universidad Católica del Perú
+  - family-names: Meza
+    given-names: Gustavo
+    affiliation: Pontificia Universidad Católica del Perú
+  - family-names: Rodríguez
+    given-names: David
+    affiliation: Pontificia Universidad Católica del Perú
+repository-code: "https://github.com/gonzaquis29/DinoV3-AI4Mars"
+date-released: "2026-11-28"
+keywords:
+  - DINOv3
+  - AI4Mars
+  - semantic segmentation
+  - LoRA
+  - calibration

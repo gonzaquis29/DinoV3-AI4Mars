@@ -1,16 +1,15 @@
-# Analysis stage (stage E) and figures: runs on CPU from the released results.
-# Tested with Python 3.12.3 and the versions in the comments; older versions may work but were not tried.
-numpy>=2.5        # tested 2.5.1
-pandas>=3.0       # tested 3.0.5
-scipy>=1.18       # tested 1.18.1
-matplotlib>=3.11  # tested 3.11.2
-pillow>=10.2      # tested 10.2.0
-tqdm>=4.70        # tested 4.70.1
-torch>=2.14       # tested 2.14.1 (CPU build: pip install torch --index-url https://download.pytorch.org/whl/cpu)
+# Análisis y figuras (CPU), a partir de results/estudio_principal/raw/.
+# Probado el 28/11/2026 con Python 3.12.10 y las versiones indicadas en los comentarios.
+numpy>=2.5        # 2.5.5
+pandas>=3.0       # 3.1.1
+scipy>=1.18       # 1.18.1
+matplotlib>=3.11  # 3.11.2
+pillow>=10.2      # 13.0.0
+tqdm>=4.70
+torch>=2.14       # 2.15.0 CPU: pip install torch --index-url https://download.pytorch.org/whl/cpu
 
-# Only needed to train (final run stages A-D, notebooks/estudio_principal A, B, D). Kaggle images already include them.
+# Solo para entrenar (notebooks/estudio_principal: A, B, D, E*). Las imágenes de Kaggle ya los incluyen.
 # transformers
 # huggingface_hub
-# torchvision                 (notebooks/v2/D_baseline: DeepLabV3 ResNet-50)
-# opencv-python-headless      (notebooks/v2/A: histogram equalisation, CLAHE, blur)
-# The Kaggle run that produced the released results used torch 2.11.0+cu128 on 2 x Tesla T4.
+# torchvision                 # D_baseline: DeepLabV3 ResNet-50
+# opencv-python-headless      # A_datos_y_errores: ecualización, CLAHE y desenfoque

@@ -22,6 +22,7 @@ El entrenamiento corre en Kaggle (2×T4); el análisis corre en CPU. Los `.ipynb
 | `G4_tronco.py` | Análisis de E6 (H6) | `H6_tronco.json` |
 | `G5_sensibilidad.py` | Sensibilidad post hoc con bloques de 100 | `sensibilidad_bloques100.json` |
 | `G6_H3.py` | Confirmación de la receta (H3) | `H3_ronda3.json` |
+| `H_figuras.py` | Figuras de presentación a partir de los veredictos (no recalcula) | `figures/resumen_contrastes_*.png`, `figures_ronda2/qualitative_en.png` |
 | `build_kaggle.py`, `build_kaggle_r3.py` | Generan los cuadernos de Kaggle (no suben nada) | — |
 | `DISENO_RONDA3.md` | Diseño de la ronda 3, escrito antes de correrla | — |
 | `hipotesis_*.json` | Reglas de decisión escritas antes de correr | — |

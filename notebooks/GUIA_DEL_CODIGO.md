@@ -7,8 +7,8 @@ Dos niveles de código:
 | **Mínimo** (~100 líneas) | `notebooks/version_simple/` | Entender y explicar el método. **No produjo las cifras del artículo.** |
 | **Completo** | `notebooks/estudio_principal/` | Produjo todas las cifras (Kaggle, 2×T4, 3 semillas, caché en disco). |
 
-La versión mínima usa la misma receta pero no se ha ejecutado contra los datos reales (solo se verificó la sintaxis y
-`estadistica_minima.py`, que corre con datos inventados). Antes de presentarla como equivalente, córrela una vez en Kaggle.
+La versión mínima sigue la misma receta con fines didácticos. No se ha ejecutado contra los datos reales: solo se verificó la sintaxis y
+`estadistica_minima.py`, que corre con datos inventados.
 
 ## 1. El método en cinco pasos (`sonda_minima.py`)
 
@@ -53,33 +53,8 @@ Fórmula: `IoU_clase = aciertos / (reales + predichos − aciertos)`. El mIoU pr
 | Veredictos de la ronda 3 y sensibilidad post hoc | `G3_ronda3_resultados.py`, `G5_sensibilidad.py` (escriben en `results/`; ver README) |
 | Confirmación de la receta (H3) | `G6_H3.py` (resultado congelado en `H3_ronda3.json`) |
 | Fase A: campo receptivo efectivo y PCA | `R7_campo_receptivo.py` |
+| Figuras del README y del artículo | `H_figuras.py` |
 
 **Qué es "infraestructura" y qué es "ciencia".** La caché en disco, `pick_tmp`, `find_art`, las variables `A4M_*` y el reparto en 2 GPUs solo
-existen para que corra en Kaggle y no cambian ningún resultado. Lo que sí importa y debes poder explicar: la partición sin fuga, la receta de
+existen para que corra en Kaggle y no cambian ningún resultado. Lo que sí importa para entender el estudio: la partición sin fuga, la receta de
 entrenamiento, la métrica, el bootstrap y las hipótesis.
-
-## 4. Preguntas que puede hacer el profesor (practica la respuesta sin mirar)
-
-- ¿Por qué 4,612 parámetros? ¿Qué hace el BatchNorm antes de la conv 1×1?
-- ¿Por qué se descartan 5 tokens? ¿Qué son los tokens de registro?
-- ¿Por qué mIoU y no accuracy? ¿Por qué la matriz se acumula en vez de promediar por imagen?
-- ¿Por qué bloques de 10 y no imágenes sueltas? ¿Qué pasa si el bloque fuera 1? ¿Y 100?
-- ¿Qué significa "inconcluso"? ¿Es lo mismo que "no hay efecto"? (No.)
-- ¿Por qué el umbral 0.01 y por qué se fijó antes de correr?
-- ¿Cómo evitaste que imágenes de entrenamiento aparezcan en el test?
-- La sonda y el DeepLabV3 (8,600× más parámetros entrenables) no quedan separados. ¿Por qué eso no significa que sean equivalentes, y qué límites tiene la comparación? (3 épocas, 1 semilla en ronda 1.)
-- Preguntas sobre la ronda 3 y E6: ver `docs/GUIA_DEFENSA.md` (copia local; `docs/` no se versiona).
-- ¿Qué haría LoRA distinto de la sonda? ¿Qué es el rango 8?
-
-## 5. Uso de IA (para el cuaderno de decisiones)
-
-La política del curso exige registrar dónde se usó asistencia de IA. **Complétalo tú**, con lo que realmente ocurrió; esto no se puede inferir del repositorio:
-
-| Parte | ¿Quién decidió / escribió? | ¿Se usó IA? ¿Cómo? | ¿Puedes explicarlo sin ayuda? |
-|---|---|---|---|
-| Pregunta y diseño de hipótesis | | | |
-| Código de datos y particiones | | | |
-| Entrenamiento y métricas | | | |
-| Estadística (bootstrap, reglas) | | | |
-| LoRA | | | |
-| Artículo y póster | | | |

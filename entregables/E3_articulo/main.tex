@@ -4,13 +4,14 @@
 \usepackage{graphicx,booktabs,amsmath,xcolor,url,microtype,enumitem,array}
 \usepackage[export]{adjustbox}
 \usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black]{hyperref}
+\hypersetup{pdftitle={How Do Web-Pretrained DINOv3 Features Extend to Martian Terrain? Appearance, Adaptation and Errors on AI4Mars},pdfauthor={Gonzalo Quispe, Gustavo Meza, David Rodriguez}}
 \setlist{nosep,leftmargin=1.2em}
 \newcommand{\bigrock}{\texttt{big\_rock}}
 \newcommand{\Tdev}{T$_{\mathrm{dev}}$}
 \newcommand{\Tconf}{T$_{\mathrm{conf}}$}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1\textwidth}}
 % Figuras: se buscan junto a este archivo, en results/ (Overleaf, raiz del proyecto) y en ../../results/ (repositorio).
-% Archivos: fig_campo_receptivo.png, fig_pca_marte.png, P3_calibracion.png, 6d_cualitativo.png.
+% Archivos: fig_campo_receptivo.png, fig_pca_marte.png, P3_calibracion.png, qualitative_en.png.
 \graphicspath{{results/estudio_principal/figures/}{results/estudio_principal/figures_ronda2/}{results/estudio_principal/fase_a/}{../../results/estudio_principal/figures/}{../../results/estudio_principal/figures_ronda2/}{../../results/estudio_principal/fase_a/}}
 \title{How Do Web-Pretrained DINOv3 Features Extend to Martian Terrain? Appearance, Adaptation and Errors on AI4Mars}
 \author{\IEEEauthorblockN{Gonzalo Quispe}\IEEEauthorblockA{Pontificia Universidad Cat\'olica del Per\'u\\Lima, Peru\\gquispeo@pucp.edu.pe}
@@ -185,11 +186,11 @@ mIoU, SegFormer-B3 (ours) & 0.441 & 0.637 & 0.842\\\bottomrule
 Labelling conventions may differ too. \bigrock\ is 0.9\,\% of labelled pixels in T and 0.2\,\% in M1. The headline decoder predicts 0.86 times the crowd \bigrock\ area on T, but 3.4 and 5.7 times the expert area on M1 and M2 (1.1 on M3). The scenes differ, so this is compatible with, but does not prove, a crowd--expert difference in what counts as a big rock. In the first row of Fig.~\ref{fig:qual}, \bigrock\ is predicted along the far outcrop, over pixels the expert left unlabelled (never scored) or marked as bedrock.
 
 \begin{figure*}[t]\centering
-\adjincludegraphics[trim={0 {.657\height} 0 0},clip,width=0.74\textwidth]{6d_cualitativo.png}
-\caption{First two of six M1 images chosen at even spacing without looking at results. Columns: image; expert M1 label (black: unlabelled); round-2 decoder with cross-entropy and with Lov\'asz; the same two with late LoRA (seed 0, no test-time augmentation or bias; column titles in Spanish). Brown: soil; slate: bedrock; yellow: sand; red: \bigrock.}\label{fig:qual}\end{figure*}
+\includegraphics[width=0.74\textwidth]{qualitative_en.png}
+\caption{First two of six M1 images chosen at even spacing without looking at results. Columns: image; expert M1 label; round-2 decoder with cross-entropy (CE) and with an added Lov\'asz loss; the same two with late LoRA (seed 0, no test-time augmentation or bias).}\label{fig:qual}\end{figure*}
 
 \subsection{Decoder Recipe and Positioning}
-\textbf{Recipe.} The inclusion rule was met by the ensemble alone and by the registered combination of ensemble, multi-scale inference and the validation-fitted bias (soil 0, bedrock 0, sand $-0.4$, \bigrock\ $+0.2$); we report the latter as the headline. Its gain over the single-model control, $+0.009$ on \Tdev, is below our 0.01 threshold and was measured on the set used for selection. On \Tconf\ (H3) the gain is $+0.009$ [$+0.004,+0.015$] (post hoc, 100-image blocks: [$+0.004,+0.020$]): the interval excludes zero, but the registered success criterion, which also required $|\Delta|\ge0.01$, was not met. \bigrock\ IoU, a secondary measure, rises by $+0.027$ [$+0.009,+0.051$]. The expert-set gains are $+0.006$ [$+0.002,+0.011$] on M1, below the expected $+0.010$ to $+0.025$, $+0.006$ [$-0.001,+0.016$] on M2 and $+0.035$ [$+0.004,+0.045$] on M3, mostly from \bigrock\ in its five images. Neither \Tconf\ nor M1--M3 was untouched, and the computation of H3 was fixed in a file dated after those earlier looks, because the recipe is inference-only and required no new run. The recipe reaches 0.688 [0.643, 0.755], 0.739 [0.696, 0.846] and 0.939 [0.733, 0.969] on M1, M2 and M3. A variant without the bias, fixed as the comparator for H5c and H6 \emph{after} M1--M3 had been seen, gives 0.691 / 0.743 / 0.953; the plain ensemble gives 0.685 / 0.735 / 0.930 (Table~\ref{tab:expert}). On \Tdev, a post hoc comparison does not show multi-scale adding to the ensemble ($-0.001$ [$-0.006,+0.004$]).
+\textbf{Recipe.} The inclusion rule was met by the ensemble alone and by the registered combination of ensemble, multi-scale inference and the validation-fitted bias (soil 0, bedrock 0, sand $-0.4$, \bigrock\ $+0.2$); we report the latter as the headline. Its gain over the single-model control, $+0.009$ on \Tdev, is below our 0.01 threshold and was measured on the set used for selection. On \Tconf\ (H3) the gain is $+0.009$ [$+0.004,+0.015$] (post hoc, 100-image blocks: [$+0.004,+0.020$]): the interval excludes zero, but the registered success criterion, which also required $|\Delta|\ge0.01$, was not met. \bigrock\ IoU, a secondary measure, rises by $+0.027$ [$+0.009,+0.051$]. The expert-set gains are $+0.006$ [$+0.002,+0.011$] on M1, below the expected $+0.010$ to $+0.025$, $+0.006$ [$-0.001,+0.016$] on M2 and $+0.035$ [$+0.004,+0.045$] on M3, mostly from \bigrock\ in its five images. Neither \Tconf\ nor M1--M3 was untouched, and the computation of H3 was fixed in a file dated after those earlier looks, because the recipe is inference-only and required no new run. The recipe reaches 0.688 [0.643, 0.755], 0.739 [0.696, 0.846] and 0.939 [0.733, 0.969] on M1, M2 and M3. A variant without the bias, fixed as the comparator for H5c and H6 \emph{after} M1--M3 had been seen, gives 0.691 / 0.743 / 0.953; the plain ensemble gives 0.684 / 0.735 / 0.930 (Table~\ref{tab:expert}). On \Tdev, a post hoc comparison does not show multi-scale adding to the ensemble ($-0.001$ [$-0.006,+0.004$]).
 
 \begin{table}[t]\centering\footnotesize
 \caption{Expert sets: mIoU, and \bigrock\ IoU on M1 (BR). ``Ens.''\ and the last two own rows average the seeds' probabilities; ``m.s.'': multi-scale. Published rows use another protocol.}\label{tab:expert}
@@ -197,7 +198,7 @@ Labelling conventions may differ too. \bigrock\ is 0.9\,\% of labelled pixels in
 \begin{tabular}{@{}lcccc@{}}\toprule
 Model & M1 & M2 & M3 & BR\\\midrule
 Decoder, single (control) & 0.682 & 0.732 & 0.904 & 0.141\\
-Decoder, ens. & 0.685 & 0.735 & 0.930 & 0.146\\
+Decoder, ens. & 0.684 & 0.735 & 0.930 & 0.146\\
 \textbf{Dec., ens.+m.s.+bias (headline)} & \textbf{0.688} & \textbf{0.739} & \textbf{0.939} & 0.146\\
 Dec., ens.+m.s.\ (post hoc) & 0.691 & 0.743 & 0.953 & 0.149\\
 Supervised ViT, ens.+m.s. & 0.676 & 0.724 & 0.858 & 0.109\\
@@ -229,9 +230,7 @@ UPerNet-Swin-S, published \cite{mohammad2025} & 0.70 & 0.74 & 0.94 & 0.18\\\bott
 
 \textbf{Representativeness and safety.} The data come from a single rover traverse (Curiosity, Gale crater), rely on volunteer labour and inherit its noise (the reason Mars-Bench leaves AI4Mars out \cite{purohit2025marsbench}); class definitions and the 30\,m labelling range bound what a model learns. Since \bigrock\ is both missed and falsely predicted with high confidence, these models should not be used for hazard detection without independent safeguards.
 
-\textbf{Data and licences.} AI4Mars is distributed on Zenodo under CC BY 4.0 (v0.6) \cite{ai4mars_zenodo}; it contains no personal data. DINOv3 is used under the DINOv3 License, which requires acknowledging its use in publications and restricts, among others, military and warfare end uses. The supervised ViT weights are released under Apache 2.0 and the SegFormer MiT-B3 weights under NVIDIA's SegFormer licence. Data and model weights are not redistributed.
-% TODO(equipo): SOLO cuando la ronda 3, E6 y sus matrices esten publicadas, anadir la frase de que se comparten codigo y matrices, con la URL.
-% TODO(equipo): confirmar que el espejo de Kaggle coincide con Zenodo v0.6 y que sus mascaras de entrenamiento son la version fusionada.
+\textbf{Data and licences.} AI4Mars is distributed on Zenodo under CC BY 4.0 (v0.6) \cite{ai4mars_zenodo}; it contains no personal data. DINOv3 is used under the DINOv3 License, which requires acknowledging its use in publications and restricts, among others, military and warfare end uses. The supervised ViT weights are released under Apache 2.0 and the SegFormer MiT-B3 weights under NVIDIA's SegFormer licence. Code, decision-rule files and per-image confusion matrices are available at \url{https://github.com/gonzaquis29/DinoV3-AI4Mars}; data and model weights are not redistributed.
 
 \section{Conclusion}\label{sec:conclusion}
 A frozen web-pretrained DINOv3 gives usable Martian terrain features with very small heads, and appearance transforms bring no gain. On the larger held-out set, late and middle adaptation (with zone-specific learning rates) outperform early adaptation; on the expert sets the gap is about 0.01 and does not survive correction. A small decoder recipe is comparable to published end-to-end models with far fewer trainable parameters, but its gain over single decoders on \Tconf\ ($+0.009$) stayed under the 0.01 criterion. A 1024\,px variant showed no robust advantage over a briefly trained SegFormer-B3, and the lead of DINOv3 over a supervised ViT backbone did not pass the corrected test. Errors concentrate on \bigrock\ and on pixels fewer experts labelled; training that uses annotator agreement is the natural next step.
@@ -239,6 +238,7 @@ A frozen web-pretrained DINOv3 gives usable Martian terrain features with very s
 \section*{Acknowledgment}
 This work uses DINOv3 (DINO Materials, Meta). The code and parts of the text were prepared with the help of an AI assistant. The authors are responsible for the content.
 
+\IEEEtriggeratref{22}
 \begin{thebibliography}{99}\footnotesize
 \bibitem{oquab2023dinov2} M.~Oquab et al., ``DINOv2: Learning robust visual features without supervision,'' arXiv:2304.07193, 2023.
 \bibitem{simeoni2025dinov3} O.~Sim\'eoni et al., ``DINOv3,'' arXiv:2508.10104, 2025.

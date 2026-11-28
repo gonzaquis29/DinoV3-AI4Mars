@@ -1,5 +1,8 @@
 # Ronda 3 — intervenciones para mejorar las métricas (diseño v2)
 
+> **Documento histórico.** Es el plan escrito el 23/11/2026, antes de correr la ronda 3, y se conserva sin cambios. Lo que se ejecutó y sus
+> resultados están en el [cuaderno de decisiones](../../DESIGN_LOG.md) y en el [README principal](../../README.md).
+
 **Estado:** 23/11/2026. Código escrito (`r3_lib.py`, `E3_0_inferencia.py`, `E3_entrenar.py`, `G3_ronda3_resultados.py`, `build_kaggle_r3.py`); hipótesis registradas en `hipotesis_ronda3.json` **antes** de correr nada y sin cambios posteriores.
 Reemplaza la v1, que priorizaba preguntas de investigación; esta prioriza **qué tiene más probabilidad de subir el mIoU**, sin perder la validación limpia.
 

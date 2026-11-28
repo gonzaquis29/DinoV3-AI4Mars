@@ -22,3 +22,6 @@ docs/
 Status.txt
 *.docx
 !entregables/**/*.docx
+
+# Restos locales de versiones anteriores
+results/figures/
