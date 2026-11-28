@@ -1,0 +1,7 @@
+{
+ "registered_at": "2026-11-25 (antes de entrenar E6; fecha local, sin registro externo)",
+ "note": "Propuesta DESPUES de ver T, T_conf y M1-M3 de rondas anteriores. No elige receta: solo busca atribuir el resultado al preentrenamiento. No se repite ni se ajusta segun el resultado.",
+ "design": "ViT-B/16 supervisado (google/vit-base-patch16-384, IN-21k + IN-1k) congelado; mismo decoder (bloques 3,6,9,12), 512 px, 16 epocas, semillas 0-2, aumento de dec_ce, epoca por val. Cambian a la vez preentrenamiento y detalles del tronco (posiciones absolutas interpoladas de 24x24 frente a RoPE, sin registros, normalizacion 0.5).",
+ "H6": "dec_ce (DINOv3) - vit_ce: mIoU por semillas y ensamble + ms, en TODO T (2000), bootstrap pareado por bloques de 100 imagenes (los 20 bloques de T), tol 0.01, Holm sobre los dos. Sin TTA, IoU por clase y M1-M3: descriptivos.",
+ "limits": "T es etiqueta de la comunidad. ms(512,640,768) fue elegida en val para DINOv3 y puede favorecerlo; por eso se reporta tambien sin TTA. No se barren tasas."
+}

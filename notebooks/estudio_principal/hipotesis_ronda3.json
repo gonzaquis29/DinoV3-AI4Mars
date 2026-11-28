@@ -1,0 +1,119 @@
+{
+ "registered_at": "2026-11-23 (antes de ejecutar cualquier corrida de la ronda 3)",
+ "note": "Ronda 3. Las rondas 1 y 2 (hipotesis_registradas.json, hipotesis_datos_completos.json, hipotesis_ronda2.json) NO se modifican y sus veredictos se mantienen. Ya se conocía al escribir esto: todos los resultados de las rondas 1 y 2, incluidos los de T completo (HR1-HR3 se decidieron sobre las 2,000 imágenes de T). Por eso T_conf NO es dato virgen para el control: lo que se garantiza es que ninguna decisión de la ronda 3 se toma mirando T_conf ni M1-M3.",
+ "model": "El mismo DINOv3 ViT-B/16 preentrenado (lvd1689m). No se cambia de backbone. La mejora se busca adaptando ese modelo y ajustando cómo se decide a partir de él.",
+ "control": {
+  "name": "dec_ce de la ronda 2",
+  "what": "decoder multinivel (bloques 3, 6, 9, 12; 3.52 M parametros), backbone congelado, entropia cruzada, 512 px, aumento (recorte 50-100 % y volteo), 16 epocas, 3 semillas, mejor epoca por val",
+  "source": "results/estudio_principal/raw/e (R2_dec_ce_s{0,1,2}); pesos en la salida del kernel ai4mars-v2-e-run (R2_s{0,1,2}_weights.pt)",
+  "reference_numbers": "T 0.864, M1 0.682, M2 0.732, M3 0.904 (ronda 2). Publicados (indicativo, otro split y convencion): SegFormer-B3@1024 M1 0.69 / M2 0.74 / M3 0.93; UPerNet-Swin-S@1024 0.70 / 0.74 / 0.94.",
+  "not_retrained": "El control no se reentrena. Cada experimento lo compara sobre las mismas imagenes de T (comparacion pareada)."
+ },
+ "design": {
+  "T_split": "T (2,000 imagenes = 20 bloques de 100 consecutivas por reloj) se parte en T_dev (14 bloques) y T_conf (6 bloques, sellado) con numpy.random.default_rng(20261123).permutation(20); los 6 primeros del permutado son T_conf. Implementado en r3_lib.t_masks. Fijado antes de correr.",
+  "decision_set": "T_dev decide todo lo de R3-0, R3-1 y R3-2 y la composicion de R3-3.",
+  "sealed": "T_conf y M1-M3: solo se usan para la confirmacion (R3-3) y para reportar. Nunca para elegir.",
+  "selection": "epoca, sesgo por clase y eleccion de la configuracion de TTA se hacen solo en val (500 imagenes).",
+  "leakage_controls": "Las mismas que la ronda 2: a4m_lib.audit_splits ASSERTA cero solapes de archivos y hueco de reloj >= 24 h entre val/T y entrenamiento. Los experimentos de solo inferencia (R3-0) ademas comprueban que 'semilla s, sin TTA, sin sesgo' reproduce las matrices de confusion de la ronda 2 (mismas imagenes en el mismo orden, |dmIoU| < 0.004) y se detienen si no.",
+  "caveat_T": "Las etiquetas de T son de la comunidad (un anotador), mas ruidosas que M1-M3. Afectan el mIoU absoluto, no las diferencias pareadas entre modelos."
+ },
+ "common": {
+  "tol": 0.01,
+  "tol_big_rock_iou": 0.02,
+  "n_boot": 2000,
+  "bootstrap": "pareado, por bloques de 10 imagenes consecutivas, mismo remuestreo para todas las semillas y variantes",
+  "real": "IC 95 % de la diferencia excluye 0 y |delta| >= tol",
+  "equivalent": "IC 95 % de la diferencia dentro de (-tol, +tol)",
+  "inconclusive": "cualquier otro caso. Siempre se reporta la mitad del IC (potencia) junto al veredicto.",
+  "multiplicity": "Holm dentro de cada familia declarada abajo.",
+  "inclusion_rule_for_R3_3": "Una intervencion entra a la receta final si en T_dev su delta puntual de mIoU es >= +0.005 Y la cota inferior de su IC 95 % es > -0.005 (no empeora de forma creible). La regla es mas laxa que 'real' a proposito: elegir es barato, afirmar exige el conjunto sellado. Si ninguna la cumple, la receta final es el control y R3-3 solo mide el efecto del sesgo/TTA/ensamble que si la cumplan.",
+  "seeds": "3 en R3-0 (las de la ronda 2), 2 en R3-1 y R3-2 (cribado), 3 en R3-3. Las semillas aportan ~0.001 de varianza; la potencia la limitan las imagenes, no las semillas."
+ },
+ "hypotheses": {
+  "H0a": {
+   "family": "F0",
+   "question": "Un sesgo aditivo por clase sobre las log-probabilidades, ajustado en val para maximizar el mIoU, mejora el control?",
+   "contrast": "dec_ce, sin TTA, promedio de semillas: con sesgo - sin sesgo, mIoU en T_dev",
+   "expectation": "+0.003 a +0.010. Mecanismo: big_rock esta sobreconfiada y 45 % no detectada (ronda 1); Lovasz subio su IoU +0.024 en T con mas falsos positivos, senal de umbral mal puesto. Probabilidad de mejora ~75 %.",
+   "falsified_by": "veredicto 'equivalente' o delta < 0"
+  },
+  "H0b": {
+   "family": "F0",
+   "question": "El TTA (volteo; multiescala 512/640/768 con volteo) mejora el control?",
+   "contrast": "dec_ce, sin sesgo, promedio de semillas: {flip, msflip} - none, mIoU en T_dev",
+   "expectation": "flip +0.001 a +0.004; msflip +0.003 a +0.008. Probabilidad de mejora ~80 %. La escala mayor puede perjudicar al decoder (entrenado a 512 con recortes ampliados), por eso se mide por separado ms y msflip.",
+   "falsified_by": "equivalente o delta < 0"
+  },
+  "H0c": {
+   "family": "F0",
+   "question": "Promediar las probabilidades de las 3 semillas mejora una sola semilla?",
+   "contrast": "dec_ce, sin TTA, sin sesgo: ensamble - promedio de semillas individuales, mIoU en T_dev",
+   "expectation": "+0.002 a +0.006 (poca varianza entre semillas). Probabilidad ~65 %.",
+   "falsified_by": "equivalente"
+  },
+  "H0d": {
+   "family": "F0",
+   "question": "El sesgo recupera la mejora de IoU de big_rock que dio Lovasz, sin empeorar M3?",
+   "contrast": "IoU de big_rock en T_dev: dec_ce con sesgo - dec_ce sin sesgo, comparado con dec_lov - dec_ce de la ronda 2 (+0.024 en T completo)",
+   "expectation": "el sesgo recupera >= 50 % (>= +0.012) del IoU de big_rock sin bajar el mIoU de M3 mas de 0.01. Se reporta solo como descriptivo en M3 (sellado).",
+   "falsified_by": "delta de IoU de big_rock < +0.012"
+  },
+  "H0e": {
+   "family": "F0",
+   "question": "Combinadas (ensamble + TTA elegido en val + sesgo) mejoran el control?",
+   "contrast": "dec_ce: ensamble + TTA + sesgo - control (sin TTA, sin sesgo, semillas individuales), mIoU en T_dev",
+   "expectation": "+0.006 a +0.015 (no aditivo: sesgo y Lovasz atacan el mismo umbral). Probabilidad ~70 %.",
+   "falsified_by": "equivalente"
+  },
+  "H1": {
+   "family": "F1",
+   "question": "Entrenar y evaluar a 768 px (rejilla 48x48) mejora el control a 512 px?",
+   "contrast": "dec768 (2 semillas, 12 epocas) - dec_ce (3 semillas, 16 epocas): mIoU en T_dev; IoU de big_rock en T_dev (tol 0.02)",
+   "expectation": "big_rock +0.02 a +0.04, mIoU +0.005 a +0.015 (probablemente inconcluso en mIoU). Mecanismo: los objetos pequenos ocupan 1-2 parches a 512; los publicados usan 1024. Probabilidad ~65 %.",
+   "falsified_by": "'equivalente' en el IoU de big_rock: entonces la resolucion no explica la brecha con los publicados.",
+   "caveat": "El control usa 16 epocas y el nuevo 12 (presupuesto). Ambos eligen la mejor epoca por val."
+  },
+  "H2a": {
+   "family": "F2",
+   "question": "LoRA tardio ampliado (bloques 7-12, rango 16) mejora el control?",
+   "contrast": "lora6 - dec_ce, mIoU en T_dev; y lora6 - lora_ce (LoRA de la ronda 2: bloques 11-12, rango 8) para aislar 'mas adaptacion'",
+   "expectation": "+0.004 a +0.010 sobre dec_ce. Base: en T, late - early +0.033 (real); lora_ce - dec_ce fue +0.006 inconcluso. Probabilidad ~60 %.",
+   "falsified_by": "equivalente frente a lora_ce"
+  },
+  "H2b": {
+   "family": "F2",
+   "question": "El ajuste fino de los bloques 9-12 con tasa decreciente por capa mejora el control?",
+   "contrast": "ft4 - dec_ce, mIoU en T_dev",
+   "expectation": "+0.005 a +0.012 (ronda 1: ajuste fino de 4 bloques +0.012 real sobre la sonda con N=4000). Probabilidad ~60 %.",
+   "falsified_by": "equivalente"
+  },
+  "H2c": {
+   "family": "F2",
+   "question": "Ajustar solo LayerNorm y sesgos de los bloques 7-12 (~0.1 M parametros) mejora el control?",
+   "contrast": "lnb6 - dec_ce, mIoU en T_dev",
+   "expectation": "+0.002 a +0.006; lo mas probable es 'equivalente' o 'inconcluso'. Hipotesis de fondo: la brecha web->Marte es de estadisticas (escala y desplazamiento), no de rasgos. Probabilidad ~35 %.",
+   "falsified_by": "equivalente (no falsa la hipotesis de fondo, solo dice que no alcanza)"
+  },
+  "H3": {
+   "family": "F3",
+   "question": "La receta combinada (segun la regla de inclusion) supera al control en datos sellados?",
+   "contrast": "receta final (3 semillas) - control, mIoU en T_conf; ademas M1, M2, M3 reportados con IC",
+   "expectation": "+0.010 a +0.025 en M1; probabilidad de 'real' (>= 0.01) en T_conf ~55 %. T_conf tiene 600 imagenes (mitad del IC ~0.014): solo detecta mejoras >= ~0.015; una mejora real menor saldra 'inconclusa' y asi se reportara.",
+   "success": "veredicto 'real' a favor de la receta final en T_conf. Comparacion con publicados: indicativa, no es criterio de exito (IC de M1-M3 anchos).",
+   "falsified_by": "equivalente o inconcluso en T_conf"
+  }
+ },
+ "families": {
+  "F0": ["H0a", "H0b (flip)", "H0b (msflip)", "H0c", "H0e"],
+  "F1": ["H1 (mIoU)", "H1 (IoU big_rock)"],
+  "F2": ["H2a (vs dec_ce)", "H2a (vs lora_ce)", "H2b", "H2c"],
+  "F3": ["H3 (T_conf)"]
+ },
+ "known_limits": [
+  "Las tasas de aprendizaje de las colas adaptadas (lora_lr 3e-4, ft_lr 1e-4 con decaimiento 0.8, lnb_lr 5e-4) se fijaron antes de correr y NO se barrieron: un resultado nulo de R3-2 puede deberse a esas tasas y no a la adaptacion.",
+  "R3-1 y R3-2 usan 2 semillas y menos epocas que el control (12 y 10 frente a 16): presupuesto de cuota.",
+  "El sesgo por clase se ajusta con log-probabilidades reducidas 1/8 de val (500 imagenes) y 3 parametros; se evalua a resolucion completa.",
+  "T_conf no es dato virgen para el control (ver 'note').",
+  "El mIoU absoluto de T no es comparable con M1-M3 (etiquetas distintas)."
+ ]
+}

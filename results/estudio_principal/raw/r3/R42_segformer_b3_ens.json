@@ -1,0 +1,20 @@
+{
+ "part": "E4-2",
+ "variant": "segformer_b3",
+ "seed": "ens",
+ "seeds": [
+  0,
+  1
+ ],
+ "size": 1024,
+ "quick": false,
+ "smoke": false,
+ "name": "R42_segformer_b3_ens",
+ "radii": [
+  0,
+  4,
+  8,
+  16
+ ],
+ "saved_at": "2026-11-25 06:44:40"
+}

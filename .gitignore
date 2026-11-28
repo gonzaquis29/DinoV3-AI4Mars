@@ -21,3 +21,4 @@ LAST-10-11/
 docs/
 Status.txt
 *.docx
+!entregables/**/*.docx

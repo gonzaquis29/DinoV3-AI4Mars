@@ -1,0 +1,13 @@
+{
+ "registered_at": "2026-11-24 (antes de entrenar E5)",
+ "note": "Segunda adenda a hipotesis_ronda3.json; ninguna anterior se modifica. Propuesta DESPUES de ver T_dev y M1-M3 de las rondas 2, R3-0 y E4-1 (1024 px). M1-M3 no son datos virgenes.",
+ "design": "Control: dec_ce y dec_lov de la ronda 2 (512 px, backbone congelado, 16 epocas, semillas 0-2). Unico cambio: el aumento de escala. Control: con prob. 0.5, recorte de lado U(0.5,1) ampliado a 512 (solo acercar). E5: con prob. 0.5, factor log-uniforme en [0.5, 2]: >1 acerca (recorte), <1 aleja (imagen reducida sobre lienzo de gris medio; el relleno va con etiqueta ignore). Mismo volteo, epocas, tasas, semillas y seleccion por val. Sin rotacion. No se barre nada.",
+ "hypotheses": {
+  "H5a": "sc_ce - dec_ce (3 semillas cada uno): mIoU (tol 0.01) e IoU big_rock (tol 0.02) en T_dev. Esperado 0 a +0.008.",
+  "H5b": "sc_lov - dec_lov (3 semillas cada uno): mIoU en T_dev. Esperado 0 a +0.008.",
+  "H5c": "ensamble de 3 + ms(512,640,768), sin sesgo: sc_ce - dec_ce (R30_dec_ce_ms_ens_raw): mIoU en T_dev. Es la comparacion que decide si se adopta."
+ },
+ "rule": "Se adopta si en H5c Delta >= +0.005 y cota inferior del IC > -0.005 (regla de hipotesis_ronda3). Si no, la receta queda en dec_ce ensamble + ms. M1-M3 descriptivos; T_conf no se usa.",
+ "multiplicity": "Holm en la familia F5 (H5a mIoU, H5a big_rock, H5b, H5c).",
+ "limits": "H5b/H5c de sc_lov en ensamble + ms se guarda como exploratorio. 'ms' fue elegida en val para dec_ce."
+}

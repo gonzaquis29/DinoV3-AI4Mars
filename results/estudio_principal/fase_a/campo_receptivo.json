@@ -1,0 +1,35 @@
+{
+ "size": 512,
+ "patch": 16,
+ "n_imagenes": 16,
+ "n_direcciones": 4,
+ "conjunto": "val",
+ "smoke": false,
+ "stats": {
+  "bloque_3": {
+   "frac_parche_propio": 0.29707169415501106,
+   "medio_lado_50_px": 46.5,
+   "medio_lado_90_px": 234.5
+  },
+  "bloque_6": {
+   "frac_parche_propio": 0.09694586906230312,
+   "medio_lado_50_px": 74.5,
+   "medio_lado_90_px": 227.5
+  },
+  "bloque_9": {
+   "frac_parche_propio": 0.049493371453907364,
+   "medio_lado_50_px": 113.5,
+   "medio_lado_90_px": 232.5
+  },
+  "bloque_12": {
+   "frac_parche_propio": 0.017396208744911348,
+   "medio_lado_50_px": 157.5,
+   "medio_lado_90_px": 241.5
+  },
+  "referencia_uniforme": {
+   "frac_parche_propio": 0.0009765625,
+   "medio_lado_50_px": 181.5,
+   "medio_lado_90_px": 242.5
+  }
+ }
+}

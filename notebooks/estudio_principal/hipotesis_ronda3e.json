@@ -1,0 +1,9 @@
+{
+ "registered_at": "2026-11-26 (antes de calcular H3; fecha local, sin registro externo)",
+ "note": "No modifica H3 de hipotesis_ronda3.json; solo fija como se calcula, porque la receta resulto ser de solo inferencia y no hubo corrida R33.",
+ "recipe": "R30_dec_ce_ms_ens_bias: la combinacion registrada (H0e) que cumplio la regla de inclusion en T_dev; TTA 'ms' elegida en val; sesgo ajustado en val.",
+ "control": "R2_dec_ce_s{0,1,2} (semillas individuales, sin TTA, sin sesgo), como en hipotesis_ronda3.json",
+ "contrast": "receta - control, mIoU en T_conf, bootstrap pareado por bloques de 10 (regla comun registrada), tol 0.01. Se calcula una sola vez. M1-M3 descriptivos.",
+ "sensitivity_post_hoc": "bloques enteros de 100 imagenes; no cambia el veredicto",
+ "already_known": "T_conf ya se uso (ronda 2 sobre todo T, H4c, H6 y analisis de sensibilidad). M1-M3 de la receta ya se habian visto. T_conf NO es dato virgen."
+}

@@ -1,0 +1,20 @@
+{
+ "part": "E4-1",
+ "variant": "hr1024",
+ "seed": "ens",
+ "seeds": [
+  0,
+  1
+ ],
+ "size": 1024,
+ "quick": false,
+ "smoke": false,
+ "name": "R41_hr1024_ens",
+ "radii": [
+  0,
+  4,
+  8,
+  16
+ ],
+ "saved_at": "2026-11-25 00:57:27"
+}

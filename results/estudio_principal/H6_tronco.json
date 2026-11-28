@@ -1,0 +1,28 @@
+[
+ {
+  "contraste": "semillas",
+  "delta": 0.022225825063298288,
+  "lo": 0.0024923427036938955,
+  "hi": 0.04459676221323729,
+  "p": 0.03,
+  "label": "inconcluso",
+  "p_holm": 0.06
+ },
+ {
+  "contraste": "ensamble+ms",
+  "delta": 0.01844499658813703,
+  "lo": -0.0025189819540285844,
+  "hi": 0.04208329085240807,
+  "p": 0.08,
+  "label": "inconcluso",
+  "p_holm": 0.08
+ },
+ {
+  "contraste": "ensamble sin TTA (descriptivo)",
+  "delta": 0.02583120354565216,
+  "lo": 0.005878416448811485,
+  "hi": 0.04899694795319189,
+  "p": 0.014,
+  "label": "real"
+ }
+]

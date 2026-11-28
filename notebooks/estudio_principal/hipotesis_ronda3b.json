@@ -1,0 +1,16 @@
+{
+ "registered_at": "2026-11-24 (antes de entrenar a 1024 px)",
+ "note": "Adenda a hipotesis_ronda3.json, que NO se modifica. Propuesta DESPUES de ver R3-0 (T_dev) y las IoU por clase de M1-M3 (rondas 2 y R3-0, ensambles incluidos): la brecha con Mohammad et al. 2025 esta casi toda en big_rock, con sobreprediccion. Esa inspeccion motivo probar 1024 px, por lo que M1-M3 no son datos virgenes para esta adenda.",
+ "replaces": "R3-1 a 768 px no se corre; su lugar lo ocupa E4 a 1024 px.",
+ "design": "Mismos datos, particion, aumento y seleccion de epoca en val que la ronda 2. 1024 px, 12 epocas, 3 semillas, lote efectivo 16 (gradiente acumulado). dec1024: decoder de la ronda 2. hr1024: el mismo mas una rama convolucional de la imagen a 1/4. segformer_b3: MiT-B3 de ImageNet, entrenado entero (6e-5 encoder, 6e-4 decoder), mismo presupuesto de epocas, sin barrido de tasas.",
+ "selection": "Entre dec1024 y hr1024 se elige por mIoU medio de val. Ni T_conf ni M1-M3 eligen nada.",
+ "hypotheses": {
+  "H4a": "dec1024 - dec_ce (512): mIoU (tol 0.01) e IoU de big_rock (tol 0.02) en T_dev. Esperado +0.005 a +0.02 y +0.02 a +0.05.",
+  "H4b": "hr1024 - dec1024: mIoU e IoU de big_rock en T_dev. Esperado 0 a +0.01.",
+  "H4c": "elegido (ensamble) - segformer_b3 (ensamble): mIoU en T_conf, una sola vez. M1-M3 se reportan pareados. Ensamble frente a ensamble y semillas frente a semillas."
+ },
+ "multiplicity": "Holm en la familia F4 (H4a y H4b, mIoU e IoU de big_rock); H4c aparte.",
+ "published": "Las cifras publicadas se citan solo como referencia: una corrida, otro split. Superarlas en punto no se reporta como superacion estadistica.",
+ "limits": "El control tiene 16 epocas a 512 y E4 12 a 1024. SegFormer se entrena con 12 epocas (el paper: hasta 100): puede quedar por debajo de su mejor cifra y se declara.",
+ "amendment_2026-11-24": "Antes de lanzar las corridas completas, solo por costo medido en QUICK (e41 36.7 min/epoca, e42 74.3 min/epoca, tope de sesion 12 h): 2 semillas (0,1) y 7 epocas en e41 y e42, en lugar de 3 semillas y 12 epocas. Los numeros de epocas y semillas de 'design' y 'limits' quedan sustituidos por estos. El control tiene 3 semillas y 16 epocas; H4c compara ensambles de 2."
+}

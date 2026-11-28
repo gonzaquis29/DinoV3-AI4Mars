@@ -1,0 +1,27 @@
+{
+ "part": "E5",
+ "variant": "sc_lov",
+ "tta": "none",
+ "seed": "ens",
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "scales": [
+  512,
+  640,
+  768
+ ],
+ "epochs": 16,
+ "quick": false,
+ "smoke": false,
+ "name": "R51_sc_lov_none_ens",
+ "radii": [
+  0,
+  4,
+  8,
+  16
+ ],
+ "saved_at": "2026-11-25 19:33:48"
+}
