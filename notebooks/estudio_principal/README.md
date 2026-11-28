@@ -27,6 +27,28 @@ El entrenamiento corre en Kaggle (2×T4); el análisis corre en CPU. Los `.ipynb
 | `DISENO_RONDA3.md` | Diseño de la ronda 3, escrito antes de correrla | — |
 | `hipotesis_*.json` | Reglas de decisión escritas antes de correr | — |
 
-Antes de ejecutar los scripts de análisis, leer el aviso del README principal: sobrescriben archivos de `results/`.
+Los scripts de análisis sobrescriben archivos de `results/`: conviene ejecutarlos sobre una copia.
 
 Sufijo `_T`: ronda 2 (conjunto T). `a4m_lib.py` importa `torch` aunque el análisis no entrene; sirve la versión CPU.
+
+## Etapas y reglas
+
+| Etapa | Contenido | Reglas | Resultados |
+|---|---|---|---|
+| Ronda 1 | Apariencia, LoRA por profundidad, errores, DeepLabV3 (15,564 imágenes) | `hipotesis_registradas.json`, `hipotesis_datos_completos.json` | `veredictos.csv` |
+| Ronda 2 | Repetición en T; decoder × LoRA × Lovász (12,997 imágenes) | `hipotesis_ronda2.json` | `veredictos_ronda2.csv` |
+| Ronda 3 | Sesgo, TTA, ensamble; 1024 px; escala; confirmación | `hipotesis_ronda3.json`, `…3b`, `…3c`, `…3e` | `veredictos_ronda3.csv`, `H3_ronda3.json`, `H4c_ronda3b.json` |
+| E6 | ViT supervisado | `hipotesis_ronda3d.json` | `H6_tronco.json` |
+
+El estudio por capas previo está en el commit `34a2d09` (`results/final_run/`); su relectura, en `posthoc_final_run.csv`.
+
+## Notas de reproducción
+
+* **Comprobado el 28/11/2026** sobre una copia (Python 3.12.10, CPU): las 11 tablas y veredictos que los scripts de análisis regeneran
+  salieron iguales a los versionados. `H3_ronda3.json` y `H4c_ronda3b.json` están congelados; `R2_table.csv` lo escribe el entrenamiento.
+* **Entrenamiento:** las corridas de 1024 px usaron `R4_SEEDS=0,1` y `R4_EPOCHS=7`. La ronda 1 usó torch 2.11.0+cu128; las versiones de las
+  rondas 2 y 3 no están fijadas.
+* **Para reentrenar:** los pesos de DINOv3 requieren aceptar su licencia; los de la ronda 2, necesarios para R3-0, no se publican (se obtienen
+  con `E_ronda2`); los datos se leyeron de un espejo de AI4Mars en Kaggle.
+* **Bootstrap:** 2,000 remuestreos, semilla 0; bloques de 10 imágenes (H6: de 100).
+
