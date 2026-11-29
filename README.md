@@ -9,7 +9,7 @@ Pontificia Universidad Católica del Perú · Deep Learning (INF659), 2026-2
 
 [**Artículo**](entregables/E3_articulo/Articulo.pdf) &nbsp;·&nbsp;
 [**Póster**](entregables/E2_poster_waimlap/Poster.pdf) &nbsp;·&nbsp;
-[**Presentación**](entregables/E2_poster_waimlap/Presentacion.pdf) &nbsp;·&nbsp;
+[**Presentación**](entregables/presentacion_final/Presentacion_final.pptx) &nbsp;·&nbsp;
 [**Las recetas explicadas**](RECETAS.md) &nbsp;·&nbsp;
 [**Cuaderno de decisiones**](DESIGN_LOG.md)
 
