@@ -1,0 +1,56 @@
+% Cuerpo TikZ compartido (EN/ES). Requiere \LG{en}{es}.
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize, >=Stealth, execute at begin node={\hyphenpenalty=10000}, line cap=round,
+  blk/.style={draw=frz!80!black, fill=frz!22, minimum width=5.4mm, minimum height=7mm, inner sep=0pt, rounded corners=1pt},
+  tap/.style={blk, fill=tapc!30, draw=tapc!80!black, line width=0.7pt},
+  box/.style={draw=#1!75!black, fill=#1!12, rounded corners=2pt, align=center, inner sep=2.5pt},
+  arr/.style={->, line width=0.6pt, draw=black!70},
+  lab/.style={font=\sffamily\tiny, text=black!70, align=center}]
+% imagen
+\node[draw=black!60, fill=black!45, minimum size=11mm, inner sep=0pt] (img) at (0,0) {};
+\foreach \x/\y/\s in {-0.3/0.25/0.16,0.2/-0.2/0.24,0.15/0.3/0.11,-0.25/-0.3/0.14} {\fill[black!25] (\x,\y) circle (\s);}
+\node[lab, below=0.6mm of img] {\LG{NavCam image}{Imagen NavCam}\\512$\times$512, \LG{greyscale}{escala de grises}};
+% embedding
+\node[box=frz, right=3.5mm of img, minimum height=11mm, text width=11mm] (pe) {\LG{Patches}{Parches}\\16$\times$16\\$\downarrow$\\32$\times$32\\tokens};
+\draw[arr] (img) -- (pe);
+% bloques
+\foreach \i in {1,...,12} {
+  \pgfmathsetmacro{\xx}{2.45+0.62*\i}
+  \pgfmathtruncatemacro{\m}{mod(\i,3)}
+  \ifnum\m=0 \node[tap] (b\i) at (\xx,0) {\i};
+  \else \node[blk] (b\i) at (\xx,0) {\i};\fi }
+\draw[arr] (pe) -- (b1);
+\foreach \i [count=\j from 2] in {1,...,11} {\draw[line width=0.5pt, draw=black!50] (b\i) -- (b\j);}
+% LoRA zonas (arriba)
+\foreach \a/\b/\n/\k in {1/2/\LG{early}{temprano}/e,6/7/\LG{middle}{medio}/m,11/12/\LG{late}{tardío}/l} {
+  \draw[draw=lor, line width=1.2pt] ([yshift=1.6mm]b\a.north west) -- ([yshift=1.6mm]b\b.north east);
+  \node[lab, text=lor!80!black, anchor=south] (lz\k) at ($([yshift=1.8mm]b\a.north)!0.5!([yshift=1.8mm]b\b.north)$) {LoRA \n};}
+% bus de taps (abajo)
+\coordinate (busy) at (0,-0.85);
+\foreach \i in {3,6,9,12} {\draw[line width=0.7pt, draw=tapc!80!black] (b\i.south) -- (b\i.south |- busy); \fill[tapc!80!black] (b\i.south |- busy) circle (0.6pt);}
+\node[draw=frz!80!black, dashed, rounded corners=3pt, fit=(b1)(b12)(lze)(lzl), inner sep=1.6mm, label={[font=\sffamily\scriptsize\bfseries, yshift=-0.4mm]above:{DINOv3 ViT-B/16 \textperiodcentered\ 85.7\,M \LG{parameters}{parámetros} \textperiodcentered\ \LG{frozen}{congelado}}}] (bb) {};
+% decoder
+\node[box=dec, right=9mm of b12, text width=36mm, minimum height=23mm, yshift=-2mm] (dec) {\textbf{Decoder} (3.52\,M)\\[2pt]
+ \LG{each tap}{cada bloque}: BN + 1$\times$1 $\to$ 256\\[1pt]
+ concat $\to$ 3$\times$3 conv\\[1pt]
+ $2\times$ \LG{upsample}{subir} + 3$\times$3 $\to$ 128\\
+ $2\times$ \LG{upsample}{subir} + 3$\times$3 $\to$ 64\\[1pt]
+ 1$\times$1 $\to$ 4 \LG{classes}{clases}};
+\draw[arr, draw=tapc!80!black, line width=0.7pt] (b3.south |- busy) -- (dec.west |- busy);
+\node[lab, text=tapc!80!black, anchor=north] at ($(b3.south |- busy)!0.5!(b12.south |- busy)+(0,-0.6mm)$) {\LG{features of blocks 3, 6, 9 and 12 (32$\times$32 $\times$ 768 each)}{features de los bloques 3, 6, 9 y 12 (32$\times$32 $\times$ 768 c/u)}};
+\node[lab, text=lor!80!black, anchor=north west] at ([yshift=-4.2mm]b1.south west |- busy) {LoRA (P2): \LG{rank 8 on two consecutive blocks, 221\,k trained parameters in every zone}{rango 8 en dos bloques seguidos, 221\,k parámetros entrenables en cada zona}};
+% sonda
+\node[box=prb, text width=30mm, anchor=south] (prb) at ($(dec.north)+(0,4mm)$) {\textbf{\LG{Linear probe}{Sonda lineal}} (4.6\,k)\\BN + 1$\times$1 \LG{on block 12}{sobre el bloque 12}};
+\draw[arr, draw=prb!80!black] (b12.east) -- ++(1.5mm,0) |- (prb.west);
+% salida
+\node[draw=black!60, minimum size=11mm, inner sep=0pt, right=6mm of dec] (seg) {};
+\fill[cls1] (seg.south west) rectangle ($(seg.south west)+(1.1,0.45)$);
+\fill[cls2] ($(seg.south west)+(0,0.45)$) rectangle ($(seg.north east)-(0.5,0)$);
+\fill[cls3] ($(seg.south west)+(0.6,0.45)$) rectangle (seg.north east);
+\fill[cls4] ($(seg.south west)+(0.25,0.17)$) circle (0.12);
+\draw[black!60] (seg.south west) rectangle (seg.north east);
+\draw[arr] (dec) -- (seg);
+\node[lab, below=0.6mm of seg, text width=16mm] {soil, bedrock,\\sand, big\_rock};
+% receta
+\node[box=rec, anchor=north, text width=50mm] (rec) at ($(dec.south)+(5mm,-3.5mm)$) {\textbf{\LG{Final recipe at test time}{Receta final al predecir}}: 3 \LG{decoders (seeds)}{decoders (semillas)} $\times$ 3 \LG{scales}{escalas} (512/640/768) $\to$ \LG{mean probability}{probabilidad media} $\to$ + \LG{class bias}{sesgo por clase}};
+\end{tikzpicture}
