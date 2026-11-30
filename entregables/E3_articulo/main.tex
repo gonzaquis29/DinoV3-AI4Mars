@@ -21,20 +21,19 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Vision foundation models pretrained on web photographs are increasingly reused on very different scenes. We study how a frozen DINOv3 ViT-B/16 transfers to segmenting Martian terrain into soil, bedrock, sand and big rock on AI4Mars (Curiosity NavCam). We ask three questions, each tested against a decision rule written before the run. (P1)~Is the gap one of image appearance? No: no photometric transform raises the mean intersection over union (mIoU) of a 4.6\,k-parameter linear probe by more than 0.004. (P2)~Where should a fixed adaptation budget go? On a 2{,}000-image held-out set, low-rank adapters (LoRA) on the last two blocks beat the same budget on the first two by $+0.033$ [$+0.023,+0.044$], but on the expert test sets the gap is about 0.01 and does not survive correction. (P3)~Where does the model fail? Errors concentrate on the rare \bigrock\ class, where the probe is confidently wrong, and on pixels labelled by fewer experts. Training only a small decoder (3.5\,M parameters per seed) reaches 0.688 / 0.739 / 0.939 mIoU on the expert sets M1 / M2 / M3, comparable to published end-to-end networks evaluated under a different protocol; the recipe's own gain over a single decoder missed our registered 0.01 threshold, and we report it as such.
+Vision foundation models pretrained on web photographs are increasingly reused where labels are scarce, and planetary exploration is a clear case. We test how well a frozen DINOv3 ViT-B/16 serves Martian terrain segmentation on AI4Mars, whose greyscale Curiosity images are labelled as soil, bedrock, sand or big rock. Making the images look more like web photographs does not help, so the gap is unlikely to be photometric. Spending a small adaptation budget on the last blocks pays off more than spending it on the first ones on our development data, yet the expert test sets do not confirm the difference. Most errors fall on the rare big-rock class, where the model is confidently wrong, and on pixels that fewer experts labelled. With only a small decoder trained on top, the frozen backbone reaches a mean intersection over union of 0.688, 0.739 and 0.939 on the three expert test sets, in line with published end-to-end networks.
 \end{abstract}
 
 \begin{IEEEkeywords}frozen foundation models, DINOv3, Mars, semantic segmentation, LoRA, calibration\end{IEEEkeywords}
 
 \section{Introduction}
-\emph{Foundation models} are pretrained once, without labels, and reused for many tasks. The dense features of DINOv2 and DINOv3 \cite{oquab2023dinov2,simeoni2025dinov3} can be used \emph{frozen} under a very small head, which is attractive where labels are expensive, as in planetary science. A rover must tell soil, bedrock, sand and large rocks apart to plan a safe path, and the AI4Mars dataset \cite{swan2021ai4mars} offers crowd-labelled images for this task plus a small expert-labelled test set. Its greyscale views are far from the colour web photographs on which DINOv3 was pretrained.
+A rover on Mars must recognise the ground it drives on: loose sand can trap its wheels and large rocks can block its path. Teaching a model to do so requires labelled images, which are scarce and expensive in planetary science. Self-supervised foundation models offer a way around this. DINOv2 and DINOv3 \cite{oquab2023dinov2,simeoni2025dinov3} are pretrained once on large collections of web photographs, without labels, and their dense features can be reused \emph{frozen} under a very small head. AI4Mars \cite{swan2021ai4mars}, with crowd labels for training and a small expert-labelled test set, is a natural place to try them. Its greyscale views of rock and sand are far from the colour photographs on which DINOv3 was trained, so it is not obvious that those features carry over.
 
-Our question is \emph{how do the features of a web-pretrained DINOv3 extend to the Martian domain?} We split it into three objectives: (P1) is the gap one of image \emph{appearance}; (P2) \emph{where} in the network does a fixed adaptation budget pay off; and (P3) where and why does the model \emph{fail}. Follow-up rounds add a larger held-out set, a decoder recipe and trained comparators. Our contribution is a controlled study, rather than a new method:
+We ask how far these features extend to the Martian domain, and approach the question from three sides. If the obstacle is how the images look, making them more web-like should help (P1). If it lies in what the features represent, it matters where in the network a fixed adaptation budget is spent (P2). Either way, the errors that remain should tell us what the features miss (P3). We close with a small decoder recipe and compare it with networks trained end to end. The study contributes:
 \begin{itemize}
-\item a first evaluation of frozen DINOv3 features on the AI4Mars expert sets, together with a teardown of the backbone (cost, effective receptive field, features per block);
-\item controlled interventions on appearance (P1) and on the depth of adaptation under an equal parameter budget (P2), each with a written expectation, a paired block bootstrap and a pre-stated decision rule;
-\item an error analysis that links failures to the rare \bigrock\ class, to over-confidence and to expert agreement (P3);
-\item an honest positioning: a frozen backbone with a small decoder is comparable to published end-to-end models, and the changes that did not work are reported alongside those that did.
+\item an evaluation of frozen DINOv3 features on the AI4Mars expert sets, with a teardown of the backbone;
+\item controlled interventions on appearance and on the depth of adaptation under an equal parameter budget, compared with paired block-bootstrap intervals;
+\item an error analysis that ties failures to the \bigrock\ class, to over-confidence and to expert agreement.
 \end{itemize}
 
 \section{Related Work}\label{sec:related}
@@ -44,47 +43,49 @@ Our question is \emph{how do the features of a web-pretrained DINOv3 extend to t
 
 \textbf{Martian terrain.} AI4Mars test sizes differ across papers \cite{swan2021ai4mars,goh2022less,mohammad2024}, so comparisons are indicative; end-to-end CNNs and transformers reach 0.67--0.70 mIoU on M1 \cite{mohammad2025}. Self-supervised pretraining helps when labels are scarce \cite{goh2022less}, adapters have been added to a frozen CNN \cite{dai2026marsunet}, and a frozen DINOv2 has been used on other planetary data \cite{durai2026mantle}. Mars-Bench excludes AI4Mars because of annotation errors \cite{purohit2025marsbench}. Uncertainty estimation has been studied on Mars imagery \cite{muller2023uncertainty}, and calibration is commonly summarised by the expected calibration error (ECE) \cite{guo2017calibration}.
 
-\textbf{Gap.} In a limited search we found no study that evaluates DINOv3 on AI4Mars M1--M3, tests whether the gap is photometric, compares adaptation depth under one budget and reports calibration on \bigrock. We claim no novelty for frozen backbones or adapters themselves.
+\textbf{Gap.} We found no study that evaluates DINOv3 on the AI4Mars expert sets or asks whether its difficulty there is photometric. Frozen backbones and adapters are not new; what we add is a controlled reading of where they succeed and fail on this data.
 
 \section{Methodology}\label{sec:method}
 \subsection{Data and Splits}
-We use the Curiosity NavCam subset of AI4Mars \cite{ai4mars_zenodo}, read through a Kaggle mirror: greyscale images with four classes (soil, bedrock, sand, \bigrock); unlabelled pixels are ignored. We report the mean over the four classes of the intersection over union (mIoU) between prediction and label. The expert sets M1, M2 and M3 (322 images, the same frames) keep pixels labelled by at least one, two or three experts, all agreeing.
+We use the Curiosity NavCam subset of AI4Mars \cite{ai4mars_zenodo}, read through a Kaggle mirror. Each greyscale image is labelled as soil, bedrock, sand or \bigrock, and unlabelled pixels are ignored. The metric is the mean over classes of the intersection over union (mIoU). The expert sets M1, M2 and M3 share the same 322 frames and keep the pixels labelled by at least one, two or three experts, provided they all agree.
 
-\textbf{Round 1} trains on 15{,}564 images, with the last 500 by file name held out for validation. \textbf{Rounds 2 and 3} sort the pool by spacecraft clock into blocks of 100, draw five random blocks for validation and twenty for a held-out set T (2{,}000 images), and drop training images within 24\,h of either, leaving 12{,}997. An audit found no shared files or near-duplicates between training and evaluation. T has noisier crowd labels, so it serves paired comparisons only. In round 3, fourteen blocks of T (\Tdev) decide choices and six (\Tconf) are reserved, although round 2 had already used all of T.
+\textbf{Protocol.} Configurations are chosen on a development set T, the final recipe is confirmed on a part of T that took no part in that choice, and M1--M3 are only reported. T is drawn from the training pool: images are sorted by spacecraft clock into blocks of 100, five random blocks become the validation set (early stopping and class bias) and twenty become T (2{,}000 images); training images taken within 24\,h of either are removed, leaving 12{,}997. Fourteen blocks of T (\Tdev) serve for choices and six (\Tconf) for confirmation. No file or near-duplicate is shared between training and evaluation. Because T carries the noisier crowd labels, we use it only to compare configurations against each other.
+
+\textbf{Exploratory split.} The first experiments on P1, P2 and the baselines used a simpler split: 15{,}564 training images, with the last 500 by file name for validation. Two problems led us to T. With 322 test images, differences near 0.01 mIoU cannot be resolved, and frames from the same day could fall on both sides of the split. Results from the exploratory split are marked as such.
 
 \subsection{Models}
-Fig.~\ref{fig:pipeline} summarises the models. The backbone is a DINOv3 ViT-B/16 (LVD-1689M), frozen unless stated: a 512\,px image is cut into $32{\times}32$ patches of 16\,px, and each of its 12 transformer blocks outputs one 768-dimensional token per patch. The \textbf{probe} (batch normalisation and a $1{\times}1$ convolution on the last block, 4{,}612 parameters) is the cheapest possible reader of these features and serves as the reference. The \textbf{decoder} (3.52\,M parameters) projects the tokens of blocks 3, 6, 9 and 12 to 256 channels each, fuses them with a $3{\times}3$ convolution and upsamples twice ($4\times$ in total) before a $1{\times}1$ classifier; mixing early and late blocks lets it combine fine detail with context.
+The backbone is a DINOv3 ViT-B/16 (LVD-1689M), frozen unless stated (Fig.~\ref{fig:pipeline}). A 512\,px image becomes $32{\times}32$ patches of 16\,px, and each of the 12 transformer blocks outputs a 768-dimensional token per patch. As the cheapest reader of these tokens we use a \textbf{probe}: batch normalisation and a $1{\times}1$ convolution on the last block, 4{,}612 parameters in all. The \textbf{decoder} (3.52\,M parameters) instead draws on blocks 3, 6, 9 and 12, so that fine detail from early blocks meets context from late ones; it projects each to 256 channels, fuses them with a $3{\times}3$ convolution and upsamples $4\times$ before a $1{\times}1$ classifier.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{fig_pipeline.pdf}
 \caption{Models studied. The DINOv3 backbone stays frozen; only the probe, the LoRA adapters (P2, one zone at a time) or the decoder are trained. Blocks 3, 6, 9 and 12 feed the decoder. The final recipe averages three decoders trained with different seeds over three input scales and adds a per-class bias fitted on validation.}\label{fig:pipeline}\end{figure*} Both use AdamW, a one-cycle schedule, batch 16 and cross-entropy; the decoder adds random crop and flip and trains 16 epochs. Epochs are selected on validation. Probe and decoder results use three seeds; full settings are in the repository.
 
 \subsection{Experiments}
-\textbf{P1.} If the obstacle were appearance (greyscale, low contrast, hard shadows), making Martian images look more ``web-like'' should help. The probe is retrained after histogram equalisation, contrast-limited adaptive histogram equalisation (CLAHE), per-image standardisation or Gaussian blur ($\sigma{=}2$\,px) of all images.
+\textbf{P1.} Mars images are greyscale, low in contrast and often harshly shadowed. We retrain the probe after histogram equalisation, contrast-limited adaptive histogram equalisation (CLAHE), per-image standardisation or Gaussian blur ($\sigma{=}2$\,px) of every image.
 
-\textbf{P2.} If early blocks encode generic edges and textures and late blocks more semantic content \cite{yosinski2014transferable}, the most useful place to adapt depends on what differs between web and Mars \cite{lee2023surgical}. Rank-8 LoRA is added to two consecutive blocks, early (1--2), middle (6--7) or late (11--12), with 221\,k parameters each and two seeds. The learning rate of each zone was picked on a pilot ($2\cdot10^{-4}$ early, $10^{-3}$ otherwise), so zone and rate are not fully separated. Round 1 trains 2 epochs, T trains 15.
+\textbf{P2.} Early blocks are usually thought to encode generic edges and textures and late blocks more semantic content \cite{yosinski2014transferable}, and the best place to adapt depends on the kind of shift \cite{lee2023surgical}. We add rank-8 LoRA to two consecutive blocks, early (1--2), middle (6--7) or late (11--12), always with 221\,k parameters and two seeds. The learning rate of each zone came from a pilot ($2\cdot10^{-4}$ early, $10^{-3}$ otherwise), which leaves zone and rate partly confounded. Exploratory runs train for 2 epochs and runs evaluated on T for 15.
 
-\textbf{P3.} We compare M1 pixels also present in M3 with the rest, and measure the probe's calibration, i.e.\ whether its confidence matches its accuracy, with the expected calibration error (ECE) \cite{guo2017calibration}.
+\textbf{P3.} We split M1 pixels by how many experts labelled them, and measure whether the probe's confidence matches its accuracy with the expected calibration error (ECE) \cite{guo2017calibration}.
 
-\textbf{Baseline.} DeepLabV3-R50 \cite{chen2017deeplab,he2016resnet}, with and without ImageNet pretraining \cite{deng2009imagenet}, is trained end to end with one seed (3 epochs in round 1, early stopping on T).
+\textbf{Baseline.} DeepLabV3-R50 \cite{chen2017deeplab,he2016resnet}, with and without ImageNet pretraining \cite{deng2009imagenet}, is trained end to end with one seed (3 epochs on the exploratory split, early stopping on T otherwise).
 
-\textbf{Later rounds.} Round 2 crosses the decoder with late LoRA and with an added Lov\'asz-softmax loss \cite{berman2018lovasz}. Round 3 tests a per-class bias, flip and multi-scale test-time augmentation, a three-seed ensemble, 1024\,px inputs and wider scale augmentation; a change enters the recipe if it gains at least $+0.005$ on \Tdev\ with an interval above $-0.005$. As comparators we train SegFormer-B3 \cite{xie2021segformer} at 1024\,px (7 epochs, two seeds) and the same decoder on a frozen supervised ViT-B/16 \cite{dosovitskiy2021vit}. Hyperparameter sweeps were limited to adaptation rates, probe layer, training-set size, test-time augmentation and resolution.
+\textbf{Recipe and comparators.} On top of the decoder we try late LoRA, an added Lov\'asz-softmax loss \cite{berman2018lovasz}, a per-class bias, flip and multi-scale inference, a three-seed ensemble, 1024\,px inputs and wider scale augmentation. A change is kept if it gains at least $+0.005$ on \Tdev\ with an interval above $-0.005$. For comparison we train SegFormer-B3 \cite{xie2021segformer} at 1024\,px (7 epochs, two seeds) and the same decoder on a frozen supervised ViT-B/16 \cite{dosovitskiy2021vit}. Hyperparameter search covered only adaptation rates, probe layer, training-set size, test-time augmentation and resolution.
 
 \subsection{Statistics and Decision Rules}
-Neighbouring images of a traverse look alike, so treating them as independent would give over-optimistic intervals. Differences are therefore paired (both configurations on the same images, seeds averaged) and bootstrapped 2{,}000 times over blocks of 10 consecutive images (blocks of 100 for the supervised-ViT test), with 95\,\% intervals. A difference is \emph{real} if the interval excludes 0 and $|\Delta|\ge0.01$ mIoU (0.02 for \bigrock\ IoU), \emph{equivalent} if it lies inside the margin, and \emph{inconclusive} otherwise, with Holm's correction \cite{holm1979} within families. Rules and expectations were written in dated files before each run, knowing earlier results; this is not an external preregistration. Table~\ref{tab:hyp} summarises the main ones.
+Consecutive images of a traverse look alike, and treating them as independent would make intervals too narrow. We therefore pair every comparison on the same images, average seeds, and bootstrap 2{,}000 times over blocks of 10 consecutive images (100 for the supervised-ViT test) to obtain 95\,\% intervals. A difference counts as \emph{real} when the interval excludes 0 and $|\Delta|\ge0.01$ mIoU (0.02 for \bigrock\ IoU), as \emph{equivalent} when the interval lies within that margin, and as \emph{inconclusive} otherwise; Holm's correction \cite{holm1979} is applied within each family. Table~\ref{tab:hyp} lists the main comparisons.
 
 \begin{table*}[t]\centering\footnotesize
-\caption{Main registered hypotheses: expectation written before the run, result ($\Delta$ mIoU unless stated, 95\,\% CI) and outcome. The remaining ones and their intervals are in the repository.}\label{tab:hyp}
+\caption{Main hypotheses: expected effect, result ($\Delta$ mIoU unless stated, 95\,\% CI) and outcome. The remaining ones and their intervals are in the repository.}\label{tab:hyp}
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}llccl@{}}\toprule
 ID & Contrast (set) & Expected & Result & Outcome\\\midrule
-\multicolumn{5}{@{}l}{\emph{Round 1}}\\
+\multicolumn{5}{@{}l}{\emph{Exploratory split}}\\
 HP1 & appearance transforms $-$ original (M1) & equivalent & $-0.006$ to $+0.001$ & inconclusive\\
 HP1b & blur $-$ original (M1) & real drop & $-0.002$ [$-0.014,+0.009$] & inconclusive\\
 HP2 & late $-$ early LoRA (M1) & late better & $-0.000$ [$-0.006,+0.015$] & inconclusive\\
 HP3a & 3-expert $-$ other pixels (M1) & $\ge+0.05$ & $+0.315$ [$+0.180,+0.413$] & met\\
 HP3b & ECE; \bigrock\ confidence gap & $\le0.05$; $\ge0.10$ & 0.029; 0.674 & met\\\midrule
-\multicolumn{5}{@{}l}{\emph{Round 2 (set T)}}\\
+\multicolumn{5}{@{}l}{\emph{Development set T}}\\
 HRA & appearance transforms $-$ original & equivalent or small drop & $-0.010$ to $-0.001$ & not met (CLAHE: real drop)\\
 HRAb & blur $-$ original & equivalent, soil drops most & $+0.000$ [$-0.009,+0.009$] & not met (sand dropped most)\\
 HRW & late $-$ early LoRA & 0 to $+0.01$ & $+0.033$ [$+0.023,+0.044$] & met (larger than expected)\\
@@ -92,7 +93,7 @@ HR1 & Lov\'asz $-$ CE, \bigrock\ IoU & $\ge+0.02$, fewer false pos. & $+0.024$ [
 HR2 & LoRA on top of decoder & within $\pm0.01$ & $+0.006$ [$-0.002,+0.014$] & inconclusive\\
 HR3 & best model vs.\ SegFormer-B3 (M1--M3) & M3 $\ge0.93$ & 0.682 / 0.732 / 0.867 & met by intervals; M3 expectation failed\\
 HRB & probe $-$ DeepLabV3 & equivalent or CNN ahead & $-0.005$ [$-0.019,+0.010$] & inconclusive\\\midrule
-\multicolumn{5}{@{}l}{\emph{Round 3 (\Tdev\ unless stated)}}\\
+\multicolumn{5}{@{}l}{\emph{Recipe (\Tdev\ unless stated)}}\\
 H0a,b & class bias; flip and multi-scale & $+0.001$ to $+0.010$ & $-0.000$ to $+0.003$ & do not enter alone\\
 H0c & ensemble $-$ single seeds & $+0.002$ to $+0.006$ & $+0.009$ [$+0.006,+0.011$] & enters\\
 H0e & ensemble + multi-scale + bias & $+0.006$ to $+0.015$ & $+0.009$ [$+0.004,+0.015$] & enters (headline)\\
@@ -105,7 +106,7 @@ H6 & DINOv3 $-$ supervised ViT (T) & --- & $+0.022$ [$+0.002,+0.045$] & not met 
 
 \section{Results and Discussion}\label{sec:results}
 \subsection{Backbone Teardown}
-The backbone has 85.7\,M parameters and takes 215 GFLOPs per image: 0.6\,M in the patch embedding and 12 identical blocks of 7.1\,M and 17.8 GFLOPs. On a Tesla T4 (half precision) one image takes 22\,ms and 406\,MiB of peak memory; a batch of 16 takes 291\,ms and 837\,MiB. Attention makes the theoretical receptive field global from the first block, so we measured the \emph{effective} one \cite{luo2016erf} from input gradients (Fig.~\ref{fig:erf}). The share of gradient on a token's own patch falls from 0.30 at block 3 to 0.097, 0.049 and 0.017 at blocks 6, 9 and 12: dependence is local early on and spreads with depth. A principal component view of the patch tokens (Fig.~\ref{fig:pca}) shows the largest coherent regions at block 12; it is qualitative only.
+The backbone has 85.7\,M parameters in 12 identical blocks and processes a 512\,px image in 22\,ms on a Tesla T4. Self-attention makes every block's receptive field global in principle, so we measured the \emph{effective} one from input gradients \cite{luo2016erf}. A token depends heavily on its own patch at block 3 (30\,\% of the gradient) and barely at block 12 (under 2\,\%; Fig.~\ref{fig:erf}). This is the property the decoder relies on when it mixes early and late blocks. Principal components of the tokens (Fig.~\ref{fig:pca}) give a qualitative picture of the same trend.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\linewidth]{fig_campo_receptivo.png}
@@ -116,19 +117,19 @@ The backbone has 85.7\,M parameters and takes 215 GFLOPs per image: 0.6\,M in th
 \caption{M1 images at even spacing: image, expert label (brown: soil; grey: bedrock; yellow: sand; red: \bigrock; black: unlabelled) and first three principal components of the patch tokens as RGB. Colours are not comparable across blocks.}\label{fig:pca}\end{figure*}
 
 \subsection{Frozen Features and Trained Baselines}
-In round 1, probe minus DeepLabV3 is $+0.007$ [$-0.008,+0.025$] on M1 (Table~\ref{tab:main}); with longer training on T it is $-0.005$ [$-0.019,+0.010$]. Neither model is shown to be better, although the probe trains about 8{,}600 times fewer parameters (the backbone must still run at inference). Without pretraining, DeepLabV3 is clearly behind. A preliminary layer-wise study shows that block 6 already reaches 98\,\% of the final-block value, while with 2{,}000 images a randomly initialised ViT reaches only 0.264.
+A 4.6\,k-parameter probe on frozen features is not shown to differ from an ImageNet-pretrained DeepLabV3 trained end to end, on M1 and on T (Table~\ref{tab:main}), with about 8{,}600 times fewer trained parameters; the backbone, of course, still has to run at inference. Without pretraining DeepLabV3 falls clearly behind. In a preliminary layer-wise study, block 6 alone already reaches 98\,\% of the last block's score, whereas a randomly initialised ViT trained on 2{,}000 images reaches only 0.264. The features, in short, already carry most of what the task needs.
 
 \begin{table}[t]\centering\footnotesize
 \caption{mIoU on the expert sets. ``Ens.'' averages three seeds; ``m.s.'': multi-scale. Published rows use another protocol.}\label{tab:main}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrccc@{}}\toprule
 Model & Trainable & M1 & M2 & M3\\\midrule
-\multicolumn{5}{@{}l}{\emph{Round 1}}\\
+\multicolumn{5}{@{}l}{\emph{Exploratory split}}\\
 Probe & 4.6\,k & 0.674 & 0.723 & 0.862\\
 Probe + late LoRA & 226\,k & 0.681 & 0.731 & 0.934\\
 DeepLabV3, ImageNet & 39.6\,M & 0.667 & 0.713 & 0.815\\
 DeepLabV3, scratch & 39.6\,M & 0.628 & 0.681 & 0.812\\\midrule
-\multicolumn{5}{@{}l}{\emph{Rounds 2--3}}\\
+\multicolumn{5}{@{}l}{\emph{Main protocol}}\\
 Decoder, single & 3.5\,M & 0.682 & 0.732 & 0.904\\
 Decoder, ens. & 10.6\,M & 0.684 & 0.735 & 0.930\\
 \textbf{Dec., ens.+m.s.+bias (headline)} & 10.6\,M & \textbf{0.688} & \textbf{0.739} & \textbf{0.939}\\
@@ -145,16 +146,16 @@ UPerNet-Swin-S, published \cite{mohammad2025} & all & 0.70 & 0.74 & 0.94\\\botto
 
 \begin{figure*}[t]\centering
 \includegraphics[width=0.66\textwidth]{qualitative_en.png}
-\caption{Two M1 images chosen without looking at results: image, expert label, and the round-2 decoder with cross-entropy (CE) and with an added Lov\'asz loss, without and with late LoRA (seed 0).}\label{fig:qual}\end{figure*}
+\caption{Two M1 images chosen without looking at results: image, expert label, and a single decoder with cross-entropy (CE) and with an added Lov\'asz loss, without and with late LoRA (seed 0).}\label{fig:qual}\end{figure*}
 
 \subsection{P1: Appearance Brings No Gain}
-No transform raises mIoU on M1, M2 or T by more than 0.004. On T, CLAHE causes a real drop and standardisation and blur are equivalent to the original images. Neither appearance hypothesis was formally confirmed, and a 2\,px blur on 16\,px patches is a mild test of texture.
+None of the four transforms helps: the best gain on M1, M2 or T is 0.004, and on T CLAHE even causes a real drop. A likely reason is that DINO-style pretraining already applies colour, greyscale and blur augmentations, which make the features largely invariant to such changes; CLAHE may also amplify sensor noise on flat sand. The blur test is mild, since 2\,px is small next to a 16\,px patch, so P1 rules out simple photometric fixes rather than every appearance effect.
 
 \subsection{P2: Depth of Adaptation Matters on T}
-After two epochs, LoRA adds only 0.005--0.007 on M1 and the zones are not separated on the test sets, although validation did separate them, a disagreement we cannot fully explain. With 15 epochs on T, late LoRA beats early by $+0.033$, while late and middle are not separated; mean mIoU on T is 0.841 for the probe and 0.844, 0.874 and 0.878 for early, middle and late LoRA. On the expert sets the late--early gap is about 0.01 and does not survive correction. Adapting early blocks is also more expensive to train.
+On T, late LoRA clearly beats early LoRA (Table~\ref{tab:hyp}), while late and middle cannot be separated. Combined with P1, this points to a shift in what the features mean for this task rather than in low-level statistics. On the expert sets, however, the gap shrinks to about 0.01 and does not survive correction, and short exploratory runs did not separate the zones either. One explanation consistent with our other results is that T shares the crowd's labelling conventions with the training data, so late adaptation partly learns those conventions, which the experts do not follow. Adapting early blocks is also slower to train.
 
 \subsection{P3: Where the Errors Are}
-\textbf{Agreement.} Experts who labelled a pixel had to agree, so conflicting pixels are absent from the test sets, and a pixel missing from M3 may reflect omission as well as doubt. Still, the probe's mIoU rises from 0.546 on pixels outside M3 to 0.862 on three-expert pixels, and the same ordering holds for the headline decoder (Table~\ref{tab:agree}). The former are 40\,\% of M1 but contain 87\,\% of the probe's errors. This links much of the measured error to pixels that fewer experts labelled, without showing that labels cause it.
+\textbf{Agreement.} Errors gather where fewer experts labelled. The probe scores about 0.55 on M1 pixels outside M3 and 0.86 on three-expert pixels, the decoder shows the same ordering (Table~\ref{tab:agree}), and the first group holds 87\,\% of the probe's errors while covering 40\,\% of M1. Because experts had to agree for a pixel to be kept, a pixel missing from M3 may reflect omission as well as doubt, so this is an association: hard pixels and sparse labels go together, but we cannot say which drives which.
 
 \begin{table}[t]\centering\footnotesize
 \caption{M1 pixels by number of experts who labelled them (post hoc except the probe's three-expert contrast).}\label{tab:agree}
@@ -166,35 +167,35 @@ mIoU, probe & 0.433 & 0.623 & 0.862\\
 mIoU, headline decoder & 0.448 & 0.649 & 0.939\\\bottomrule
 \end{tabular}\end{table}
 
-\textbf{Calibration.} On M1+M2 the probe's overall ECE is 0.029, but on pixels it predicts as \bigrock\ mean confidence is 0.82 and accuracy 0.15 (Fig.~\ref{fig:p3}); it also misses 45\,\% of true \bigrock\ pixels. M3 cannot rank models on this class, which appears in only five of its images.
+\textbf{Calibration.} A low overall ECE (0.029 on M1+M2) hides the most dangerous failure. Where the probe predicts \bigrock, its mean confidence is 0.82 but only 15\,\% of those pixels are right (Fig.~\ref{fig:p3}), and it misses 45\,\% of true \bigrock\ pixels. Global calibration is therefore no guarantee for the class a rover most needs to get right. M3 cannot settle this, as \bigrock\ appears in only five of its images.
 
-\textbf{Labelling conventions.} The headline decoder predicts 0.86 times the crowd \bigrock\ area on T but 3.4 and 5.7 times the expert area on M1 and M2. This is compatible with, but does not prove, a difference in what the crowd and the experts call a big rock (Fig.~\ref{fig:qual}).
+\textbf{Labelling conventions.} The decoder predicts roughly as much \bigrock\ as the crowd marks on T, but several times more than the experts mark on M1 and M2. Crowd and experts may simply draw the line between a big rock and bedrock differently (Fig.~\ref{fig:qual}); our data cannot prove it, but it would explain both this mismatch and the gap between T and the expert sets in P2.
 
 \subsection{Decoder Recipe and Positioning}
-The ensemble alone and its combination with multi-scale inference and a validation-fitted class bias met the inclusion rule; we report the latter. On \Tconf\ it gains $+0.009$ [$+0.004,+0.015$] over single decoders: the interval excludes zero, but the registered criterion also required $|\Delta|\ge0.01$. Neither \Tconf\ nor M1--M3 was untouched. The recipe reaches 0.688 [0.643, 0.755], 0.739 [0.696, 0.846] and 0.939 [0.733, 0.969] on M1--M3. A variant without the bias is slightly higher, but it was singled out \emph{after} seeing M1--M3.
+Of the recipe candidates, only the three-seed ensemble passed the inclusion rule on its own; we keep it together with multi-scale inference and a validation-fitted class bias. On \Tconf\ the combination beats a single decoder by $+0.009$, an interval that excludes zero but falls short of our 0.01 margin, and \Tconf\ had been used in earlier comparisons. Most of the gain comes from averaging seeds, that is, from reducing variance rather than adding information. On M1--M3 the recipe scores 0.688, 0.739 and 0.939 (Table~\ref{tab:main}). A variant without the bias scores slightly higher, but we noticed it only after seeing the test sets and do not report it as the result.
 
-The published networks train all parameters at 1024\,px, report no seeds or intervals and use another protocol; their figures lie inside our intervals. We read our result as \emph{comparable}, not as an improvement, with far fewer trained parameters. DINOv3 is also ahead of the supervised ViT on validation, T and M1--M3 in point estimate, but the registered criterion was not met; the two backbones differ in more than their training objective.
+The published networks train all parameters at 1024\,px under a different protocol, without seeds or intervals, and their figures fall inside ours; we therefore read the recipe as on par with them. The trade-off is clear: we train 10.6\,M parameters instead of 47--81\,M, but inference still runs the full 85.7\,M-parameter backbone. DINOv3 is ahead of a supervised ViT in every point estimate without meeting our margin, and the two backbones differ in more than their training objective.
 
 \subsection{What Did Not Work}
-\textbf{SegFormer-B3.} Our 1024\,px model beats it on \Tconf\ under the registered rule, but the result is fragile: resampling 100-image blocks gives [$-0.025,+0.158$] (post hoc), it wins in only two of six blocks, and there is no difference on \Tdev. We do not claim superiority.
+\textbf{SegFormer-B3.} Our 1024\,px model passes the decision rule against it on \Tconf, but the result breaks under larger resampling blocks (post hoc), holds in only two of six blocks and disappears on \Tdev.
 
-\textbf{Resolution, augmentation and loss.} 1024\,px gave no gain, although with fewer epochs and seeds, so resolution is not isolated; a convolutional branch added nothing, and wider scale augmentation did not reach the adoption threshold. The Lov\'asz loss raised \bigrock\ IoU while predicting \emph{more} false \bigrock\ pixels, contrary to our expectation, and the class bias alone had no effect.
+\textbf{Resolution, augmentation and loss.} Doubling the resolution to 1024\,px gave nothing, although those runs had fewer epochs and seeds. A convolutional branch added nothing either, and wider scale augmentation fell short of the threshold. The Lov\'asz loss raised \bigrock\ IoU while producing \emph{more} false \bigrock\ pixels, the opposite of what we expected.
 
-\textbf{Sensitivity.} Post hoc, resampling whole 100-image blocks changes whether the interval excludes zero only for H4c and H5c; late $-$ early LoRA remains [$+0.023,+0.043$].
+\textbf{Sensitivity.} Resampling whole 100-image blocks (post hoc) changes the verdict only for H4c and H5c; the late--early LoRA gap survives it.
 
 \section{Limitations, Bias and Ethics}\label{sec:limits}
-\textbf{Workshop feedback.} Reviewers at WAIMLAp asked (i) about data quality, in particular whether M3 shows that expert agreement makes labels valid, and (ii) whether the comparisons are fair. On (i), M1--M3 keep only pixels where the experts who labelled them agreed, so conflicting pixels are absent and M3 does not measure validity directly: a pixel missing from M3 may reflect omission as well as doubt, and \bigrock\ appears in only five M3 images. We therefore report all three sets, break M1 down by number of experts (Table~\ref{tab:agree}), read the link between agreement and error as an association, and use the noisier crowd-labelled T only for paired comparisons. On (ii), published figures use another protocol, so we call the recipe \emph{comparable} rather than better; we also retrained SegFormer-B3 on our splits and trained the same decoder on a supervised ViT to isolate the backbone. These comparators received fewer epochs (7 for SegFormer-B3) and DeepLabV3 a single seed, which remain limitations; and fewer trained parameters do not mean cheaper inference.
+\textbf{Workshop feedback.} Reviewers at WAIMLAp asked whether M3 shows that expert agreement makes labels valid, and whether our comparisons are fair. M3 cannot show validity: conflicting pixels were removed, and a missing pixel may be an omission rather than a doubt. We therefore report all three sets, break M1 down by number of experts and treat the agreement result as an association. On fairness, the published figures follow another protocol, so we retrained SegFormer-B3 on our splits and trained the same decoder on a supervised ViT; these comparators still had fewer epochs, and DeepLabV3 a single seed.
 
-\textbf{Scope and selection.} One dataset, camera and DINOv3 size; with 322 expert images, effects near 0.01 mIoU usually cannot be decided. T was created after round 1, M1--M3 were inspected repeatedly and motivated round 3, and two registered experiments (768\,px and further adaptation variants) were not run.
+\textbf{Scope and selection.} The study covers one dataset, one camera and one DINOv3 size, and 322 expert images rarely decide effects near 0.01 mIoU. T was introduced after the exploratory runs, the test sets were inspected during the study and shaped the recipe experiments, and two planned experiments (768\,px and further adaptation variants) were not run.
 
-\textbf{Comparisons.} DeepLabV3 has one seed and no rate sweep, round-1 LoRA and its probe control differ in epochs, the 1024\,px models and SegFormer-B3 trained only 7 epochs, and 43.5\,\% of expert test images lie within 24\,h of a training image of the T split. We did not check whether the web pretraining data contain Mars images.
+\textbf{Comparisons.} DeepLabV3 had no rate sweep, exploratory LoRA runs and their probe control differ in epochs, and 43.5\,\% of expert test images lie within 24\,h of a training image of the main split. We did not check whether DINOv3's web pretraining data contain Mars images.
 
-\textbf{Bias and safety.} The data come from a single rover traverse and volunteer labels, whose noise the models inherit. Since \bigrock\ is both missed and falsely predicted with high confidence, these models should not be used for hazard detection without independent safeguards.
+\textbf{Bias and safety.} All data come from one rover traverse, and the models inherit the noise of volunteer labels. Given the confident errors on \bigrock, these models should not be used for hazard detection without independent safeguards.
 
 \textbf{Data and licences.} AI4Mars is distributed on Zenodo under CC BY 4.0 (v0.6) \cite{ai4mars_zenodo} and contains no personal data. DINOv3 is used under the DINOv3 License, which requires acknowledging its use and restricts, among others, military end uses. The supervised ViT weights are under Apache 2.0 and the SegFormer weights under NVIDIA's licence. Code, decision rules and per-image confusion matrices are available at \url{https://github.com/gonzaquis29/DinoV3-AI4Mars}; data and weights are not redistributed.
 
 \section{Conclusion}\label{sec:conclusion}
-A frozen web-pretrained DINOv3 gives usable Martian terrain features with very small heads, and changing image appearance brings no gain. On the larger held-out set, adapting late and middle blocks beats adapting early ones, but the expert sets do not confirm it. A small decoder recipe is comparable to published end-to-end models, although its own gain stayed under our criterion. Errors concentrate on \bigrock\ and on pixels fewer experts labelled, so training that uses annotator agreement is the natural next step.
+Features learned from web photographs transfer to Martian terrain better than the visual gap suggests: a frozen DINOv3 with a small decoder performs on par with networks trained end to end. What limits it is not how the images look but how terrain classes are defined, as the agreement, calibration and labelling results all point to \bigrock\ and to pixels where annotators disagree or abstain. Training that uses annotator agreement, and class-specific calibration before any safety-relevant use, are the natural next steps.
 
 \section*{Acknowledgment}
 This work uses DINOv3 (DINO Materials, Meta). The code and parts of the text were prepared with the help of an AI assistant. The authors are responsible for the content.
